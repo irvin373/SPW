@@ -31,7 +31,7 @@ function Slide({ s, active, n, total, theme }) {
       <div className="kicker">{s.kicker}</div>
       <h2>{s.title}</h2>
       {s.sub && <div className="sub">{s.sub}</div>}
-      <div className="body">
+      <div className="body" style={s.wide ? { gridTemplateColumns: '1fr 700px' } : undefined}>
         {s.type === 'credits' ? (
           <div className="grid2">
             {s.cards.map((c) => (
@@ -43,7 +43,7 @@ function Slide({ s, active, n, total, theme }) {
             <ul>{s.body.map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
         )}
-        <div className="viz">{active && <Scene name={s.scene} theme={theme} />}</div>
+        <div className="viz">{active && <Scene name={s.scene} theme={theme} />}{s.caption && <div className="cap">{s.caption}</div>}</div>
       </div>
       <div className="n">{n} / {total}</div>
     </section>

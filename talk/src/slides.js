@@ -9,7 +9,9 @@ export const slides = [
     chips: ['Super Mario World', 'Recomp', 'Claude', 'Nintendo 2DS XL'],
   },
   {
-    scene: 'heart',
+    scene: 'dk',
+    wide: true,
+    caption: 'Donkey Kong, versión de Mike Mika: su hija juega como Pauline.',
     kicker: '01 · El porqué',
     title: 'Para mi futura hija',
     sub: 'Daziel todavía no nace.',

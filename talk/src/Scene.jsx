@@ -1,7 +1,7 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import Hero from './scenes/Hero.jsx'
-import Heart from './scenes/Heart.jsx'
+import Photo from './scenes/Photo.jsx'
 import Swap from './scenes/Swap.jsx'
 import Pipeline from './scenes/Pipeline.jsx'
 import Bytes from './scenes/Bytes.jsx'
@@ -9,7 +9,7 @@ import Bugs from './scenes/Bugs.jsx'
 import Ghost from './scenes/Ghost.jsx'
 import Credits from './scenes/Credits.jsx'
 
-const scenes = { hero: Hero, heart: Heart, swap: Swap, pipeline: Pipeline, bytes: Bytes, bugs: Bugs, ghost: Ghost, credits: Credits }
+const scenes = { hero: Hero, dk: Photo, swap: Swap, pipeline: Pipeline, bytes: Bytes, bugs: Bugs, ghost: Ghost, credits: Credits }
 
 function Stars({ count = 220, dark }) {
   const ref = useRef()
@@ -39,7 +39,7 @@ export default function Scene({ name, theme = 'light' }) {
       <directionalLight position={[4, 6, 6]} intensity={2} />
       <pointLight position={[-6, -2, 4]} intensity={30} color="#ff4fa3" />
       <Stars dark={theme === 'dark'} />
-      <group scale={{ pipeline: 1.05, bytes: 1.15, bugs: 0.95 }[name] ?? 0.8}><Active key={name} /></group>
+      <group scale={{ dk: 1.3, pipeline: 0.95, bytes: 1.15, bugs: 0.95 }[name] ?? 0.8}><Active key={name} /></group>
     </Canvas>
   )
 }

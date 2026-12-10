@@ -1,11 +1,21 @@
 import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useLoader } from '@react-three/fiber'
+import * as THREE from 'three'
 
-const NODES = [
-  { x: -4.2, color: '#5ec8ff', size: [2, 1.4, 1.2] }, // ROM
-  { x: 0, color: '#ff7ac6', size: [1.8, 1.8, 1.8] },  // Recomp
-  { x: 4.2, color: '#ffd45e', size: [1.2, 2, 0.5] },  // 2DS
-]
+// New Nintendo 2DS XL (Poke Ball Edition) product photo, background removed. 700x539.
+const CONSOLE_SRC = `${import.meta.env.BASE_URL}2ds-xl.png`
+const CONSOLE_W = 3.2, CONSOLE_H = CONSOLE_W * (539 / 700)
+
+// Generic laptop photo (the Mac running the recomp), background removed. 593x424.
+const LAPTOP_SRC = `${import.meta.env.BASE_URL}laptop.png`
+const LAPTOP_W = 3, LAPTOP_H = LAPTOP_W * (424 / 593), LAPTOP_X = -0.6
+
+// Claude pixel mascot (256x161, transparent): the first object of the pipeline.
+const MASCOT_SRC = `${import.meta.env.BASE_URL}claude-mascot.png`
+const MASCOT_W = 2.4, MASCOT_H = MASCOT_W * (161 / 256), MASCOT_X = -4.6
+
+const CONSOLE_X = 3.9
+const START = MASCOT_X + 1.2, END = CONSOLE_X - 1.2
 
 function Packets() {
   const refs = useRef([])
@@ -13,7 +23,7 @@ function Packets() {
     refs.current.forEach((m, i) => {
       if (!m) return
       const t = (clock.elapsedTime * 0.35 + i / refs.current.length) % 1
-      m.position.x = -4.2 + t * 8.4
+      m.position.x = START + t * (END - START)
       m.position.y = Math.sin(t * Math.PI * 4) * 0.25
       m.scale.setScalar(0.7 + Math.sin(t * Math.PI) * 0.5)
     })
@@ -26,23 +36,70 @@ function Packets() {
   ))
 }
 
-export default function Pipeline() {
-  const orb = useRef()
-  const boxes = useRef([])
+function Laptop() {
+  const ref = useRef()
+  const tex = useLoader(THREE.TextureLoader, LAPTOP_SRC)
+  tex.colorSpace = THREE.SRGBColorSpace
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    orb.current.position.set(Math.cos(t * 0.9) * 5, 2.6 + Math.sin(t * 1.8) * 0.3, Math.sin(t * 0.9) * 1.5)
-    boxes.current.forEach((b, i) => { if (b) { b.rotation.y = Math.sin(t * 0.7 + i) * 0.4; b.position.y = Math.sin(t + i) * 0.12 } })
+    ref.current.position.y = Math.sin(t + 1) * 0.12
+    ref.current.rotation.y = Math.sin(t * 0.7 + 1) * 0.25
+  })
+  return (
+    <mesh ref={ref} position={[LAPTOP_X, 0, 0]}>
+      <planeGeometry args={[LAPTOP_W, LAPTOP_H]} />
+      <meshBasicMaterial map={tex} transparent alphaTest={0.02} toneMapped={false} side={THREE.DoubleSide} />
+    </mesh>
+  )
+}
+
+function Mascot() {
+  const ref = useRef()
+  const tex = useLoader(THREE.TextureLoader, MASCOT_SRC)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.magFilter = THREE.NearestFilter
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    ref.current.position.y = Math.sin(t) * 0.12
+    ref.current.rotation.y = Math.sin(t * 0.7) * 0.3
+  })
+  return (
+    <mesh ref={ref} position={[MASCOT_X, 0, 0]}>
+      <planeGeometry args={[MASCOT_W, MASCOT_H]} />
+      <meshBasicMaterial map={tex} transparent alphaTest={0.02} toneMapped={false} side={THREE.DoubleSide} />
+    </mesh>
+  )
+}
+
+function Console() {
+  const ref = useRef()
+  const tex = useLoader(THREE.TextureLoader, CONSOLE_SRC)
+  tex.colorSpace = THREE.SRGBColorSpace
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    ref.current.position.y = Math.sin(t + 2) * 0.12
+    ref.current.rotation.y = Math.sin(t * 0.7) * 0.25
+  })
+  return (
+    <mesh ref={ref} position={[CONSOLE_X, 0, 0]}>
+      <planeGeometry args={[CONSOLE_W, CONSOLE_H]} />
+      <meshBasicMaterial map={tex} transparent alphaTest={0.02} toneMapped={false} side={THREE.DoubleSide} />
+    </mesh>
+  )
+}
+
+export default function Pipeline() {
+  const orb = useRef()
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    orb.current.position.set(Math.cos(t * 0.9) * 5, 2.9 + Math.sin(t * 1.8) * 0.3, Math.sin(t * 0.9) * 1.5)
   })
   return (
     <group scale={0.85}>
-      {NODES.map((n, i) => (
-        <mesh key={n.x} position={[n.x, 0, 0]} ref={(el) => (boxes.current[i] = el)}>
-          <boxGeometry args={n.size} />
-          <meshStandardMaterial color={n.color} roughness={0.4} />
-        </mesh>
-      ))}
+      <Mascot />
       <Packets />
+      <Laptop />
+      <Console />
       <mesh ref={orb}>
         <icosahedronGeometry args={[0.55, 1]} />
         <meshStandardMaterial color="#ff9d5c" emissive="#ff6a2b" emissiveIntensity={0.6} flatShading />
