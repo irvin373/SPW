@@ -13,7 +13,7 @@ function useStageScale() {
   return k
 }
 
-function Slide({ s, active, n, total }) {
+function Slide({ s, active, n, total, theme }) {
   if (s.type === 'title') {
     return (
       <section className={'slide title' + (active ? ' on' : '')}>
@@ -21,7 +21,7 @@ function Slide({ s, active, n, total }) {
         <h1>{s.title[0]} <span>{s.title[1]}</span></h1>
         <p dangerouslySetInnerHTML={{ __html: s.body }} />
         <div className="row">{s.chips.map((c) => <span key={c} className="chip">{c}</span>)}</div>
-        <div className="hero">{active && <Scene name={s.scene} />}</div>
+        <div className="hero">{active && <Scene name={s.scene} theme={theme} />}</div>
         <div className="n">{n} / {total}</div>
       </section>
     )
@@ -43,7 +43,7 @@ function Slide({ s, active, n, total }) {
             <ul>{s.body.map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
         )}
-        <div className="viz">{active && <Scene name={s.scene} />}</div>
+        <div className="viz">{active && <Scene name={s.scene} theme={theme} />}</div>
       </div>
       <div className="n">{n} / {total}</div>
     </section>
@@ -53,6 +53,12 @@ function Slide({ s, active, n, total }) {
 export default function App() {
   const [i, setI] = useState(0)
   const k = useStageScale()
+  const [theme, setTheme] = useState(() => localStorage.getItem('spw-theme') || 'light')
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('spw-theme', theme)
+  }, [theme])
+  const toggle = useCallback(() => setTheme((t) => (t === 'light' ? 'dark' : 'light')), [])
   const go = useCallback((n) => setI((c) => Math.min(slides.length - 1, Math.max(0, typeof n === 'function' ? n(c) : n))), [])
 
   useEffect(() => {
@@ -61,22 +67,24 @@ export default function App() {
       if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) go((c) => c - 1)
       if (e.key === 'Home') go(0)
       if (e.key === 'End') go(slides.length - 1)
+      if (e.key === 't' || e.key === 'T') toggle()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go])
+  }, [go, toggle])
 
   return (
     <>
       <div id="bar" style={{ width: `${((i + 1) / slides.length) * 100}%` }} />
       <div id="viewport">
         <div id="stage" style={{ transform: `scale(${k})` }}>
-          {slides.map((s, n) => <Slide key={n} s={s} active={n === i} n={n + 1} total={slides.length} />)}
+          {slides.map((s, n) => <Slide key={n} s={s} active={n === i} n={n + 1} total={slides.length} theme={theme} />)}
         </div>
       </div>
       <div id="ctl">
         <button onClick={() => go(i - 1)}>◀ Anterior</button>
         <button onClick={() => go(i + 1)}>Siguiente ▶</button>
+        <button onClick={toggle} aria-label="Cambiar tema">{theme === 'light' ? '🌙 Oscuro' : '☀️ Claro'}</button>
       </div>
     </>
   )

@@ -11,7 +11,7 @@ import Credits from './scenes/Credits.jsx'
 
 const scenes = { hero: Hero, heart: Heart, swap: Swap, pipeline: Pipeline, bytes: Bytes, bugs: Bugs, ghost: Ghost, credits: Credits }
 
-function Stars({ count = 220 }) {
+function Stars({ count = 220, dark }) {
   const ref = useRef()
   const positions = useMemo(() => {
     const a = new Float32Array(count * 3)
@@ -26,19 +26,19 @@ function Stars({ count = 220 }) {
   return (
     <points ref={ref}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry>
-      <pointsMaterial size={0.09} color="#8e7cff" sizeAttenuation transparent opacity={0.55} />
+      <pointsMaterial size={0.09} color={dark ? "#ffb3e0" : "#8e7cff"} sizeAttenuation transparent opacity={dark ? 0.8 : 0.55} />
     </points>
   )
 }
 
-export default function Scene({ name }) {
+export default function Scene({ name, theme = 'light' }) {
   const Active = scenes[name]
   return (
     <Canvas camera={{ position: [0, 0, 12], fov: 45 }} dpr={[1, 2]} gl={{ alpha: true }} resize={{ offsetSize: true }} style={{ width: '100%', height: '100%' }}>
       <ambientLight intensity={0.8} />
       <directionalLight position={[4, 6, 6]} intensity={2} />
       <pointLight position={[-6, -2, 4]} intensity={30} color="#ff4fa3" />
-      <Stars />
+      <Stars dark={theme === 'dark'} />
       <group scale={{ pipeline: 1.05, bytes: 1.15, bugs: 0.95 }[name] ?? 0.8}><Active key={name} /></group>
     </Canvas>
   )
