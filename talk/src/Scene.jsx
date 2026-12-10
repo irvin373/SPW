@@ -26,7 +26,7 @@ function Stars({ count = 220 }) {
   return (
     <points ref={ref}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry>
-      <pointsMaterial size={0.09} color="#ffb3e0" sizeAttenuation transparent opacity={0.8} />
+      <pointsMaterial size={0.09} color="#8e7cff" sizeAttenuation transparent opacity={0.55} />
     </points>
   )
 }
