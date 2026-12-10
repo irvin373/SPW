@@ -63,13 +63,25 @@ export const slides = [
     tone: 'r',
     body: [
       'El logo usaba tiles compartidos con el agua: niveles rotos. Solución: usar solo tiles libres.',
-      'Fire Peach se veía inquietante: Fire Mario tiene su propia paleta.',
       'Yoshi desapareció: los datos del sprite eran más grandes que el espacio destino.',
     ],
   },
   {
+    scene: 'firebug',
+    beforeAfter: true,
+    thumb: 'fire-bug.png',
+    kicker: '06 · Bug de Fire Peach',
+    title: 'Fire Peach inquietante',
+    tone: 'r',
+    body: [
+      'Fire Mario tiene su propia paleta, y Fire Peach la heredó.',
+      'Resultado: pelo oscuro, ojos magenta y vestido naranja con rojo.',
+      'Arreglo: una paleta propia para Fire Peach, con vestido blanco.',
+    ],
+  },
+  {
     scene: 'ghost',
-    kicker: '06 · Pendiente',
+    kicker: '07 · Pendiente',
     title: 'Poses aún en Mario recoloreado',
     tone: 'a',
     body: [
@@ -81,7 +93,7 @@ export const slides = [
   {
     type: 'credits',
     scene: 'credits',
-    kicker: '07 · Créditos',
+    kicker: '08 · Créditos',
     title: 'Gracias',
     sub: 'Solo scripts y parche IPS en el repo. Trae tu propia ROM.',
     cards: [

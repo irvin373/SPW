@@ -57,7 +57,24 @@ function toFire(c) {
   return new THREE.Color().setHSL(0.66, 0.12, 0.6 + 0.4 * hsl.l, THREE.SRGBColorSpace)
 }
 
-function Voxels({ cells, cycle, ghostRows, spin, scale }) {
+// The old Fire Peach palette bug: dark hair, magenta eyes, red crown, orange dress.
+function toBug(c, cell) {
+  const hsl = {}
+  c.getHSL(hsl, THREE.SRGBColorSpace)
+  const dark = hsl.l < 0.35
+  if (dark && cell.y >= 8 && cell.y <= 12 && cell.x >= 10 && cell.x <= 17) return new THREE.Color('#ff3fd0')
+  const gold = hsl.h > 0.08 && hsl.h < 0.18 && hsl.s > 0.3
+  if (gold) {
+    return cell.y <= 4
+      ? new THREE.Color().setHSL(0.0, 0.75, hsl.l * 0.8, THREE.SRGBColorSpace)
+      : new THREE.Color().setHSL(0.0, 0.03, hsl.l * 0.32, THREE.SRGBColorSpace)
+  }
+  const pink = (hsl.h > 0.86 || hsl.h < 0.03) && hsl.s > 0.4 && hsl.l < 0.65
+  if (pink) return new THREE.Color().setHSL(0.055, 0.9, Math.min(0.62, hsl.l + 0.08), THREE.SRGBColorSpace)
+  return c.clone()
+}
+
+function Voxels({ cells, cycle, ghostRows, spin, scale, bug }) {
   const mesh = useRef()
   const group = useRef()
   const dummy = useMemo(() => new THREE.Object3D(), [])
@@ -65,6 +82,8 @@ function Voxels({ cells, cycle, ghostRows, spin, scale }) {
   const ghost = useMemo(() => new THREE.Color('#6b5a8a'), [])
   const base = useMemo(() => cells.map((c) => new THREE.Color().setRGB(c.r / 255, c.g / 255, c.b / 255, THREE.SRGBColorSpace)), [cells])
   const fire = useMemo(() => base.map(toFire), [base])
+  // `from` colours: normal Peach, or the buggy palette when `bug` is set.
+  const from = useMemo(() => (bug ? base.map((c, i) => toBug(c, cells[i])) : base), [bug, base, cells])
 
   useLayoutEffect(() => {
     cells.forEach((c, i) => {
@@ -77,9 +96,11 @@ function Voxels({ cells, cycle, ghostRows, spin, scale }) {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    const k = cycle ? THREE.MathUtils.smoothstep(Math.sin((t / cycle) * Math.PI * 2) * 1.6, -0.8, 0.8) : 0
+    // bug mode starts on the bug (k=0), holds it, fades to the fix, holds, and back
+    const phase = Math.sin((t / cycle) * Math.PI * 2) * 1.6
+    const k = cycle ? THREE.MathUtils.smoothstep(bug ? -Math.cos((t / cycle) * Math.PI * 2) * 1.6 : phase, -0.8, 0.8) : 0
     cells.forEach((c, i) => {
-      tmp.copy(base[i]).lerp(fire[i], k)
+      tmp.copy(from[i]).lerp(fire[i], k)
       if (ghostRows && c.y >= CROP.h - ghostRows) tmp.lerp(ghost, 0.55 + 0.25 * Math.sin(t * 4 + c.x))
       mesh.current.setColorAt(i, tmp)
     })
@@ -99,7 +120,7 @@ function Voxels({ cells, cycle, ghostRows, spin, scale }) {
 }
 
 /** cycle: seconds per Peach <-> Fire Peach fade (0 = stay Peach). ghostRows dims the lowest rows. */
-export default function Sprite({ cycle = 0, ghostRows = 0, spin = true, scale = 0.2 }) {
+export default function Sprite({ cycle = 0, ghostRows = 0, spin = true, scale = 0.2, bug = false }) {
   const [cells, setCells] = useState(null)
   useEffect(() => {
     let alive = true
@@ -107,5 +128,5 @@ export default function Sprite({ cycle = 0, ghostRows = 0, spin = true, scale = 
     return () => { alive = false }
   }, [])
   if (!cells) return null
-  return <Voxels cells={cells} cycle={cycle} ghostRows={ghostRows} spin={spin} scale={scale} />
+  return <Voxels cells={cells} cycle={cycle} ghostRows={ghostRows} spin={spin} scale={scale} bug={bug} />
 }

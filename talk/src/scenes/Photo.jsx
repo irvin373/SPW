@@ -2,13 +2,11 @@ import { useRef } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
 
-// Donkey Kong screenshot (Mike Mika's version where his daughter plays as Pauline), 650x325.
-const SRC = `${import.meta.env.BASE_URL}dk-pauline.png`
-const W = 11, H = W / 2
-
-export default function Photo() {
+// A screenshot floating in a dark frame. DK default: Mike Mika's version where his daughter plays as Pauline (650x325).
+export function ImagePanel({ src, aspect, width = 11 }) {
+  const W = width, H = width / aspect
   const group = useRef()
-  const tex = useLoader(THREE.TextureLoader, SRC)
+  const tex = useLoader(THREE.TextureLoader, src)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.magFilter = THREE.NearestFilter
   tex.minFilter = THREE.LinearFilter
@@ -33,4 +31,8 @@ export default function Photo() {
       </mesh>
     </group>
   )
+}
+
+export default function Photo() {
+  return <ImagePanel src={`${import.meta.env.BASE_URL}dk-pauline.png`} aspect={2} />
 }

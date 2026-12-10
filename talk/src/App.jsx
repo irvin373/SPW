@@ -43,7 +43,9 @@ function Slide({ s, active, n, total, theme }) {
             <ul>{s.body.map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
         )}
-        <div className="viz">{active && <Scene name={s.scene} theme={theme} />}{s.caption && <div className="cap">{s.caption}</div>}</div>
+        <div className="viz">{active && <Scene name={s.scene} theme={theme} />}{s.caption && <div className="cap">{s.caption}</div>}
+          {active && s.beforeAfter && (<><span className="lab bug">Antes · bug</span><span className="lab ok">Después · corregido</span></>)}
+          {s.thumb && <img className="thumb" src={`${import.meta.env.BASE_URL}${s.thumb}`} alt="Captura original del bug (izquierda) y la corrección (derecha)" />}</div>
       </div>
       <div className="n">{n} / {total}</div>
     </section>
