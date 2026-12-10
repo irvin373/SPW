@@ -1,68 +1,87 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
-// Original generic pixel figure (not a Nintendo asset). Letters map to palette slots.
-export const MAP = [
-  '....HHHHHH....',
-  '...HHHHHHHH...',
-  '..HHHHHHHHHH..',
-  '..HHSSSSSSHH..',
-  '..HHSSSSSSHH..',
-  '...HSSSSSSH...',
-  '....SSSSSS....',
-  '...DDDDDDDD...',
-  '..DDDDDDDDDD..',
-  '.WDDDDBBDDDDW.',
-  '.WDDDDBBDDDDW.',
-  '..DDDDDDDDDD..',
-  '..DDDDDDDDDD..',
-  '.DDDDDDDDDDDD.',
-  'DDDDDDDDDDDDDD',
-  'DDDDDDDDDDDDDD',
-  '..SS......SS..',
-  '..SS......SS..',
-]
+// Peach sprite from the "SMW-style Princess Peach sprites" sheet by WizToad and GatetcVerde
+// (made for Mario Worlds Delta, Green Baron Games). Please keep the credit on the credits slide.
+// The first standing "BIG" sprite is cropped from the sheet and voxelised at runtime, 1 pixel = 1 cube.
+const SRC = `${import.meta.env.BASE_URL}peach-sheet.png`
+const CROP = { x: 8, y: 123, w: 22, h: 37 }
 
-export const PALETTES = {
-  plumber: { H: '#d62b2b', S: '#f2b98f', D: '#2f4fd1', B: '#ffd23f', W: '#ffffff' },
-  peach: { H: '#ffd45e', S: '#f6c6a0', D: '#ff7ac6', B: '#5ec8ff', W: '#ffffff' },
-  fire: { H: '#ffd45e', S: '#f6c6a0', D: '#f7f7ff', B: '#ff6a2b', W: '#ffffff' },
+function loadCells() {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onerror = reject
+    img.onload = () => {
+      const cv = document.createElement('canvas')
+      cv.width = CROP.w; cv.height = CROP.h
+      const ctx = cv.getContext('2d', { willReadFrequently: true })
+      ctx.drawImage(img, CROP.x, CROP.y, CROP.w, CROP.h, 0, 0, CROP.w, CROP.h)
+      const d = ctx.getImageData(0, 0, CROP.w, CROP.h).data
+      const bg = [d[0], d[1], d[2]] // top-left corner is sheet background
+      // Flood-fill the background from the crop edges only. A global colour key would also
+      // delete the face, whose skin tone is almost the same as the sheet's beige.
+      const W = CROP.w, H = CROP.h
+      const isBg = (i) => d[i + 3] < 128 || Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2]) < 14
+      const gone = new Uint8Array(W * H)
+      const stack = []
+      const push = (x, y) => {
+        if (x < 0 || y < 0 || x >= W || y >= H || gone[y * W + x] || !isBg((y * W + x) * 4)) return
+        gone[y * W + x] = 1
+        stack.push(x, y)
+      }
+      for (let x = 0; x < W; x++) { push(x, 0); push(x, H - 1) }
+      for (let y = 0; y < H; y++) { push(0, y); push(W - 1, y) }
+      while (stack.length) {
+        const y = stack.pop(), x = stack.pop()
+        push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1)
+      }
+      const cells = []
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (gone[y * W + x]) continue
+        const i = (y * W + x) * 4
+        cells.push({ x, y, r: d[i], g: d[i + 1], b: d[i + 2] })
+      }
+      resolve(cells)
+    }
+    img.src = SRC
+  })
 }
 
-const cells = []
-MAP.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') cells.push({ x, y, c }) }))
+// Pink/magenta dress pixels -> white dress (Fire Peach), keeping the shading.
+function toFire(c) {
+  const hsl = {}
+  c.getHSL(hsl, THREE.SRGBColorSpace)
+  const pink = (hsl.h > 0.86 || hsl.h < 0.03) && hsl.s > 0.4 && hsl.l < 0.65
+  if (!pink) return c.clone()
+  return new THREE.Color().setHSL(0.66, 0.12, 0.6 + 0.4 * hsl.l, THREE.SRGBColorSpace)
+}
 
-/**
- * Voxel sprite. `palette(time)` returns { from, to, t } so callers choose how
- * colours blend; `ghostRows` renders the last N rows as dim ghost cubes.
- */
-export default function Sprite({ from = 'plumber', to = 'peach', cycle = 4, ghostRows = 0, spin = true, scale = 0.32 }) {
+function Voxels({ cells, cycle, ghostRows, spin, scale }) {
   const mesh = useRef()
   const group = useRef()
   const dummy = useMemo(() => new THREE.Object3D(), [])
-  const a = useMemo(() => new THREE.Color(), [])
-  const b = useMemo(() => new THREE.Color(), [])
+  const tmp = useMemo(() => new THREE.Color(), [])
+  const ghost = useMemo(() => new THREE.Color('#6b5a8a'), [])
+  const base = useMemo(() => cells.map((c) => new THREE.Color().setRGB(c.r / 255, c.g / 255, c.b / 255, THREE.SRGBColorSpace)), [cells])
+  const fire = useMemo(() => base.map(toFire), [base])
 
   useLayoutEffect(() => {
-    cells.forEach((cell, i) => {
-      dummy.position.set(cell.x - 6.5, (MAP.length - cell.y) - MAP.length / 2, 0)
+    cells.forEach((c, i) => {
+      dummy.position.set(c.x - CROP.w / 2, CROP.h / 2 - c.y, 0)
       dummy.updateMatrix()
       mesh.current.setMatrixAt(i, dummy.matrix)
     })
     mesh.current.instanceMatrix.needsUpdate = true
-  }, [dummy])
+  }, [cells, dummy])
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    // 0 -> 1 -> hold -> 0 pulse between the two palettes
-    const k = cycle ? THREE.MathUtils.smoothstep(Math.sin((t / cycle) * Math.PI * 2) * 1.6, -0.8, 0.8) : 1
-    cells.forEach((cell, i) => {
-      a.set(PALETTES[from][cell.c]); b.set(PALETTES[to][cell.c])
-      a.lerp(b, k)
-      const ghost = ghostRows && cell.y >= MAP.length - ghostRows
-      if (ghost) a.lerp(new THREE.Color('#6b5a8a'), 0.55 + 0.25 * Math.sin(t * 4 + cell.x))
-      mesh.current.setColorAt(i, a)
+    const k = cycle ? THREE.MathUtils.smoothstep(Math.sin((t / cycle) * Math.PI * 2) * 1.6, -0.8, 0.8) : 0
+    cells.forEach((c, i) => {
+      tmp.copy(base[i]).lerp(fire[i], k)
+      if (ghostRows && c.y >= CROP.h - ghostRows) tmp.lerp(ghost, 0.55 + 0.25 * Math.sin(t * 4 + c.x))
+      mesh.current.setColorAt(i, tmp)
     })
     mesh.current.instanceColor.needsUpdate = true
     if (spin) group.current.rotation.y = Math.sin(t * 0.6) * 0.6
@@ -77,4 +96,16 @@ export default function Sprite({ from = 'plumber', to = 'peach', cycle = 4, ghos
       </instancedMesh>
     </group>
   )
+}
+
+/** cycle: seconds per Peach <-> Fire Peach fade (0 = stay Peach). ghostRows dims the lowest rows. */
+export default function Sprite({ cycle = 0, ghostRows = 0, spin = true, scale = 0.2 }) {
+  const [cells, setCells] = useState(null)
+  useEffect(() => {
+    let alive = true
+    loadCells().then((c) => alive && setCells(c)).catch(() => {})
+    return () => { alive = false }
+  }, [])
+  if (!cells) return null
+  return <Voxels cells={cells} cycle={cycle} ghostRows={ghostRows} spin={spin} scale={scale} />
 }

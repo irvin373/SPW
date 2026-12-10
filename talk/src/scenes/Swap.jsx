@@ -1,6 +1,6 @@
 import Sprite from './sprite.jsx'
 
-// Generic palette swap: warm "plumber" colours cross-fade into Peach's.
+// Peach's dress cross-fades to Fire Peach's white palette.
 export default function Swap() {
-  return <Sprite from="plumber" to="peach" cycle={5} scale={0.4} />
+  return <Sprite cycle={5} scale={0.2} />
 }
