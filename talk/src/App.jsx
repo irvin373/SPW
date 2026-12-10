@@ -2,8 +2,57 @@ import { useCallback, useEffect, useState } from 'react'
 import Scene from './Scene.jsx'
 import { slides } from './slides.js'
 
+function useStageScale() {
+  const [k, setK] = useState(1)
+  useEffect(() => {
+    const fit = () => setK(Math.min(window.innerWidth / 1280, window.innerHeight / 720))
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+  return k
+}
+
+function Slide({ s, active, n, total }) {
+  if (s.type === 'title') {
+    return (
+      <section className={'slide title' + (active ? ' on' : '')}>
+        <div className="kicker">{s.kicker}</div>
+        <h1>{s.title[0]} <span>{s.title[1]}</span></h1>
+        <p dangerouslySetInnerHTML={{ __html: s.body }} />
+        <div className="row">{s.chips.map((c) => <span key={c} className="chip">{c}</span>)}</div>
+        <div className="hero">{active && <Scene name={s.scene} />}</div>
+        <div className="n">{n} / {total}</div>
+      </section>
+    )
+  }
+  return (
+    <section className={'slide' + (active ? ' on' : '')}>
+      <div className="kicker">{s.kicker}</div>
+      <h2>{s.title}</h2>
+      {s.sub && <div className="sub">{s.sub}</div>}
+      <div className="body">
+        {s.type === 'credits' ? (
+          <div className="grid2">
+            {s.cards.map((c) => (
+              <div className="card" key={c.h}><h3>{c.h}</h3><p>{c.p}</p></div>
+            ))}
+          </div>
+        ) : (
+          <div className={'card ' + (s.tone || '')}>
+            <ul>{s.body.map((t) => <li key={t}>{t}</li>)}</ul>
+          </div>
+        )}
+        <div className="viz">{active && <Scene name={s.scene} />}</div>
+      </div>
+      <div className="n">{n} / {total}</div>
+    </section>
+  )
+}
+
 export default function App() {
   const [i, setI] = useState(0)
+  const k = useStageScale()
   const go = useCallback((n) => setI((c) => Math.min(slides.length - 1, Math.max(0, typeof n === 'function' ? n(c) : n))), [])
 
   useEffect(() => {
@@ -17,26 +66,18 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [go])
 
-  const s = slides[i]
   return (
-    <div className="stage">
-      <div className="canvas"><Scene name={s.scene} /></div>
-      <div className="overlay">
-        <section className="slide" key={i}>
-          <p className="kicker">{s.kicker}</p>
-          <h1>{s.title}</h1>
-          <ul>{s.body.map((t) => <li key={t}>{t}</li>)}</ul>
-          {s.foot && <p className="foot">{s.foot}</p>}
-        </section>
+    <>
+      <div id="bar" style={{ width: `${((i + 1) / slides.length) * 100}%` }} />
+      <div id="viewport">
+        <div id="stage" style={{ transform: `scale(${k})` }}>
+          {slides.map((s, n) => <Slide key={n} s={s} active={n === i} n={n + 1} total={slides.length} />)}
+        </div>
       </div>
-      <div className="count">{i + 1} / {slides.length}</div>
-      <div className="hud">
-        <button className="nav" onClick={() => go(i - 1)} aria-label="Anterior">◀</button>
-        {slides.map((_, n) => (
-          <button key={n} className={'dot' + (n === i ? ' on' : '')} onClick={() => go(n)} aria-label={`Slide ${n + 1}`} />
-        ))}
-        <button className="nav" onClick={() => go(i + 1)} aria-label="Siguiente">▶</button>
+      <div id="ctl">
+        <button onClick={() => go(i - 1)}>◀ Anterior</button>
+        <button onClick={() => go(i + 1)}>Siguiente ▶</button>
       </div>
-    </div>
+    </>
   )
 }
