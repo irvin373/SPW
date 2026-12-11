@@ -31,19 +31,19 @@ function Slide({ s, active, n, total, theme }) {
       <div className="kicker">{s.kicker}</div>
       <h2>{s.title}</h2>
       {s.sub && <div className="sub">{s.sub}</div>}
-      <div className="body" style={s.wide ? { gridTemplateColumns: '1fr 700px' } : undefined}>
+      <div className="body" style={s.wide ? { gridTemplateColumns: '1fr 700px' } : s.gif ? { gridTemplateColumns: '1fr' } : undefined}>
         {s.type === 'credits' ? (
           <div className="grid2">
             {s.cards.map((c) => (
               <div className="card" key={c.h}><h3>{c.h}</h3><p>{c.p}</p></div>
             ))}
           </div>
-        ) : (
+        ) : s.gif ? null : (
           <div className={'card ' + (s.tone || '')}>
             <ul>{s.body.map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
         )}
-        <div className="viz">{active && <Scene name={s.scene} theme={theme} />}{s.caption && <div className="cap">{s.caption}</div>}
+        <div className={'viz' + (s.gif ? ' solo' : '')}>{s.gif ? <img className="gif" src={`${import.meta.env.BASE_URL}${s.gif}`} alt="Gameplay de Super Peach World" /> : active && <Scene name={s.scene} theme={theme} />}{s.caption && <div className="cap">{s.caption}</div>}
           {active && s.beforeAfter && (<><span className="lab bug">Antes · bug</span><span className="lab ok">Después · corregido</span></>)}
           {s.thumb && <img className="thumb" src={`${import.meta.env.BASE_URL}${s.thumb}`} alt="Captura original del bug (izquierda) y la corrección (derecha)" />}</div>
       </div>

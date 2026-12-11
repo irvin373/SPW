@@ -34,8 +34,13 @@ export const slides = [
     ],
   },
   {
+    gif: 'preview.gif',
+    kicker: '03 · Demo',
+    title: 'Así se ve jugando',
+  },
+  {
     scene: 'pipeline',
-    kicker: '03 · Herramientas',
+    kicker: '04 · Herramientas',
     title: 'De la ROM a la 2DS',
     sub: 'Una conversación con Claude + plugin Superpowers.',
     body: [
@@ -46,7 +51,7 @@ export const slides = [
   },
   {
     scene: 'bytes',
-    kicker: '04 · Cómo funciona',
+    kicker: '05 · Cómo funciona',
     title: 'Tiles, LZ2 y paletas',
     sub: 'Dónde vive Mario dentro de la ROM.',
     body: [
@@ -58,7 +63,7 @@ export const slides = [
   },
   {
     scene: 'bugs',
-    kicker: '05 · Bugs',
+    kicker: '06 · Bugs',
     title: 'Lo que se rompió',
     tone: 'r',
     body: [
@@ -70,7 +75,7 @@ export const slides = [
     scene: 'firebug',
     beforeAfter: true,
     thumb: 'fire-bug.png',
-    kicker: '06 · Bug de Fire Peach',
+    kicker: '07 · Bug de Fire Peach',
     title: 'Fire Peach inquietante',
     tone: 'r',
     body: [
@@ -80,20 +85,20 @@ export const slides = [
     ],
   },
   {
-    scene: 'ghost',
-    kicker: '07 · Pendiente',
-    title: 'Poses aún en Mario recoloreado',
-    tone: 'a',
+    scene: 'cia',
+    kicker: '08 · De la Mac a la 2DS',
+    title: 'De la ROM al .cia',
+    sub: 'Tres pasos para llevarlo a una Nintendo 2DS XL.',
     body: [
-      'Correr en pendientes, la capa y el destello de estrella.',
-      'Faltan frames de Peach al estilo SMW.',
-      'La pantalla "MARIO START !" sigue igual.',
+      '1. Aplicar el parche de Peach a mi copia de la ROM original.',
+      '2. Convertir la ROM modificada en un .cia con Ultimate SNES VC Injector, con ícono propio.',
+      '3. Instalar el .cia en la Nintendo 2DS XL.',
     ],
   },
   {
     type: 'credits',
     scene: 'credits',
-    kicker: '08 · Créditos',
+    kicker: '09 · Créditos',
     title: 'Gracias',
     sub: 'Solo scripts y parche IPS en el repo. Trae tu propia ROM.',
     cards: [
